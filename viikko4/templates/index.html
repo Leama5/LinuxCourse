@@ -15,34 +15,81 @@
       color: #FF6082;
     }
     h1, h2 { color: #705EFF; }
-	h3 { color: #B26CFF; }
+    h3 { color: #B26CFF; }
     pre { background: #fff; padding: 16px; overflow-x: auto; }
+    .notice-box {
+      background: #fff;
+      border-left: 5px solid #705EFF;
+      padding: 12px 16px;
+      margin-bottom: 24px;
+      border-radius: 4px;
+      color: #444;
+    }
+    .notice-box a {
+      color: #555555;
+      font-weight: bold;
+    }
   </style>
 </head>
 <body>
-  <h1>Welcome to my week 2 project</h1>
+  <h1>Welcome to my week 4 project </h1>
+<div class="notice-box">THIS site is a read-only replica of week 2 page <a href="http://193.166.24.21/viikko2" target="_blank"> Viikko2 sivusto</a></div>
   <h2>Python web application</h2>
-  <p> This weeks project uses MariaDB, Python, Nginx and HTML. 
-MariaDB is used as a database for traffic counting on the page. 
-It works through Python, which fetches and writes the data. That data is then passed to the HTML template. 
+  <p> This weeks project uses MariaDB, Python, Nginx and HTML.
+MariaDB is used as a database for traffic counting on the page.
+It works through Python, which fetches and writes the data. That data is then passed to the HTML template.
 Nginx catches requests from users to pass them right back to the application,
 </p>
 <h2>Traffic counter</h2>
 
   <h3> Webpage loaded: {{ kaynnit }}</h3>
 
-<p>The traffic counter works as a python application that stores the count permanently in the database. 
-Everytime the webpage is opened, it will execute a Python script and writes the updated value to MariaDB. 
+<p>The traffic counter works as a python application that stores the count permanently in the database.
+Everytime the webpage is opened, it will execute a Python script and writes the updated value to MariaDB.
 That is why the value wont reset even if application server restarts.</p>
 
 <h2>Restart Test result</h2>
-<p>When Gunicorn was restarted, the counter data remained fully intact because it is loaded dynamically from MariaDB. 
+<p>When Gunicorn was restarted, the counter data remained fully intact because it is loaded dynamically from MariaDB.
   Nginx rerouted the traffic to the new process fast, and neither Nginx nor MariaDB needed to be restarted.
 </p>
 <h2> Links</h2>
 
-<h3><a href="/"> Week 1 page here</a></h3>
+<h3><a href="http://193.166.24.21/viikko2/"> Original page A</a></h3>
 <h3><a href="https://github.com/Leama5/LinuxCourse.git"> My GitHub link here</a></h3>
 
+<h2>Description of creating this page (B)</h2>
+<p>This server was created using CSC cPouta by creating instance snapshot of server A (IP 193.166.24.21) and launching a new virtual machine with the snapshot as a base and using the same ssh keypair.
+The read-only Flask application is located in server B's directory viikko4 and served via Nginx from there.
+Backup storage location is on server B and the hourly timestamped backups are stored outside public directories in backup directory. 
+Execution logs are recorded in different backup.log. Automated backups execute as root on server B using passwordless ed35519 SSH key pair.
+Its public key was added to /home/ubuntu/.ssh/authorized_keys (permissions 600, directory 700) on Server A.
+
+Users on MariaDB on server A i made user viikko4user that has replication slave privileges for binary log streaming. 
+On server B a user flaskUser which was granted only select privileges on the application database.
+Server B's MariDB configuration enforces read_only= 1 to block any write operations by other database users. 
+
+Server B's root crontab runs 0 * * * * /usr/local/bin/backup_www.sh once every hour. The script pulls files from server A using rsync over SSH, logs SUCCESS or ERROR with timestamp. 
+With MariaDB  was configured as Master-Slave replication. Every counter increment committed on Server A is automatically replicated to Server B's local database.
+Continuous replication immediately mirrors all changes, including accidental deletions or bugs from server A to B. 
+Without backup files, data cannot be restored to earlier clean state. 
+
+
+</p>
+
+<h2>Test results and A thing learned</h2>
+<p>Both servers ip address are publicly accessible over HTTP. 
+When server A's viikko2 page is opened or refreshed the counter will increase by one but opening server B's viikko4 page it only shows the value that is in the database
+and will not increse when refreshing the page. When i did the backup runs and checked a three hours later, it had generated three backup files and they were timestamped once per hour.
+Final thing i did was to reboot server B and with it I verified thath the website, database replica and cron service all resumed automatically. 
+
+I made a small typo with rsync transferr, so it brough all of the .venv and git 
+files to server B and also when editing with sudo nano, 
+it changed the files ownership to root blocking git operations. 
+Both of these problems were fixed with command --exclude to keep 
+the database credentials and .env files in untracked .env file.
+Also in the end i had small problem with the python code, because i forgot to remove the update part of the python code. 
+But it was quick to fix. 
+
+</p>
 </body>
 </html>
